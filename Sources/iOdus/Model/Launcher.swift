@@ -122,6 +122,8 @@ final class GameLauncher {
             // The d3d12.dll layer of this app version (D3DMetal 4 runtimes only).
             // If the copy fails, the game starts with the layer that the runtime has.
             _ = try? runtime.updateD3D12Layer()
+            // DLSS through MetalFX on D3DMetal runtimes. GameCompat can turn it off.
+            let dlss = (try? await runtime.enableDLSS()) == true
             // The game's Retina choice. A change restarts the Wine processes of the prefix.
             try await runtime.applyRetinaMode(options.retina)
             // Some games check the Gaming Services version in the registry.
@@ -144,7 +146,7 @@ final class GameLauncher {
                 }
             }
             try startGame(id: id, title: title, folder: folder, exe: exe, cli: cli, bridge: bridge,
-                          gameArguments: gameArguments, saveSync: saveSync, offline: offline)
+                          gameArguments: gameArguments, dlss: dlss, saveSync: saveSync, offline: offline)
         } catch {
             finish(id, error.localizedDescription)
         }
@@ -259,7 +261,7 @@ final class GameLauncher {
     // MARK: - Game
 
     private func startGame(id: String, title: String, folder: URL, exe: String,
-                           cli: XodusCLI, bridge: XodusBridge, gameArguments: [String], saveSync: SaveSync?,
+                           cli: XodusCLI, bridge: XodusBridge, gameArguments: [String], dlss: Bool, saveSync: SaveSync?,
                            offline: Bool) throws {
         let fm = FileManager.default
         try fm.createDirectory(at: Self.logFolder, withIntermediateDirectories: true)
@@ -279,6 +281,8 @@ final class GameLauncher {
         var extra = bridge.environment
         // The player's choice in a save conflict: this start downloads or uploads all saves.
         if let saveSync { extra["XODUS_SAVE_SYNC"] = saveSync.rawValue }
+        // NVIDIA DLSS done by MetalFX (enableDLSS). A GameCompat entry can set it to 0.
+        if dlss { extra["D3DM_ENABLE_METALFX"] = "1" }
         extra.merge(GameCompat.environment(for: id)) { _, new in new }
         extra.merge(Self.offlineEnvironment(accountKey: accountKey, offline: offline)) { _, new in new }
         if useLauncher {

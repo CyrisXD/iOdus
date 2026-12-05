@@ -231,4 +231,12 @@ final class GameCloseTests: XCTestCase {
         XCTAssertTrue(GameRuntime.components.contains("winhttp.dll"),
                       "The winhttp proxy adds WINHTTP_OPTION_URL for the Xbox Live requests of games")
     }
+
+    func testTheNGXCoreKeyNeedsItsFullPath() {
+        let empty = "[Software\\\\Nvidia Corporation\\\\Global\\\\NGXCore] 1796292174\n#time=1\n\n[Software\\\\Policies] 1\n\"FullPath\"=\"x\"\n"
+        XCTAssertFalse(GameRuntime.hasNGXCorePath(empty), "A FullPath of the next key does not count")
+        let set = "[Software\\\\NVIDIA Corporation\\\\Global\\\\NGXCore] 1\n\"FullPath\"=\"C:\\\\Windows\\\\System32\"\n"
+        XCTAssertTrue(GameRuntime.hasNGXCorePath(set))
+        XCTAssertFalse(GameRuntime.hasNGXCorePath(""))
+    }
 }
